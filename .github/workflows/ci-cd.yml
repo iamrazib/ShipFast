@@ -60,6 +60,8 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/shipfast-backend:${{ github.sha }}
           build-args: |
             APP_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=shipfast-backend
+          cache-to: type=gha,mode=max,scope=shipfast-backend  
 
 
       # Step 5: Build and publish frontend
@@ -74,6 +76,8 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/shipfast-frontend:${{ github.sha }}
           build-args: |
             APP_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=shipfast-frontend
+          cache-to: type=gha,mode=max,scope=shipfast-frontend
 
 
       # Step 6: Display deployment version
