@@ -489,7 +489,7 @@ export default function App() {
             <>
               <div className="page-heading">
                 <div>
-                  <h1>Shipment Overview</h1>
+                  <h1>ShipFast Shipment Overview</h1>
                   <p>
                     Manage and monitor your deliveries.
                   </p>
