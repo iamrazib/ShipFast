@@ -1,0 +1,169 @@
+
+name: shipfast
+
+services:
+
+  # ========================================
+  # PostgreSQL Database
+  # ========================================
+  database:
+
+    image: postgres:17-alpine
+
+    restart: unless-stopped
+
+    user: "70:70"
+
+    environment:
+      POSTGRES_DB: shipfast
+      POSTGRES_USER: shipfast
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+
+    secrets:
+      - db_password
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - data-network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$(cat /run/secrets/db_password)"
+          psql -h 127.0.0.1
+          -U "$$POSTGRES_USER"
+          -d "$$POSTGRES_DB"
+          -v ON_ERROR_STOP=1
+          -c 'SELECT 1' > /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  # ========================================
+  # Backend API
+  # ========================================
+  backend:
+
+    image: shipfast-backend:optimized
+
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: development
+
+    restart: unless-stopped
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: shipfast
+      DB_USER: shipfast
+      DB_PASSWORD_FILE: /run/secrets/db_password
+
+    secrets:
+      - db_password
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    networks:
+      - web-network
+      - data-network
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - /nodejs/bin/node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+
+  # ========================================
+  # React Frontend with Nginx
+  # ========================================
+  frontend:
+
+    image: shipfast-frontend:optimized
+
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: development
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - web-network
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+
+# ========================================
+# Persistent Database Storage
+# ========================================
+volumes:
+
+  postgres_data:
+    driver: local
+
+
+# ========================================
+# Docker Networks
+# ========================================
+networks:
+
+  web-network:
+    driver: bridge
+
+  data-network:
+    driver: bridge
+    internal: true
+
+
+# ========================================
+# External Runtime Secrets
+# ========================================
+secrets:
+
+  db_password:
+    file: ./secrets/db_password.txt
