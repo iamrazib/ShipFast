@@ -110,7 +110,7 @@ async function startServer() {
         await initializeDatabase();
 
         // Intentional failure for Question 4.1
-        throw new Error("Intentional startup failure for rollback test");
+        //throw new Error("Intentional startup failure for rollback test");
 
         server = app.listen(PORT, "0.0.0.0", () => {
 
