@@ -1,0 +1,24 @@
+ShipFast Docker Production Benchmark
+
+Traditional VM average deployment: 9.93 seconds
+
+Docker deployment test 1: 12.30 seconds
+Docker deployment test 2: 12.26 seconds
+Docker deployment test 3: 12.27 seconds
+Docker average deployment: 12.28 seconds
+
+Traditional VM host RAM: 494 MiB
+Docker host RAM: 587 MiB
+
+Frontend container RAM: 3.508 MiB
+Backend container RAM: 20.90 MiB
+Database container RAM: 28.74 MiB
+Total container RAM: 53.148 MiB
+
+Idle container CPU: 0.00%
+
+All deployment health checks passed.
+Public application access verified.
+
+Docker deployment timing includes health-check waiting
+and excludes image downloading.
